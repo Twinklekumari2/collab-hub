@@ -1,0 +1,26 @@
+{
+  "name": "collab-docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Collaborative Docs & Knowledge Hub - real-time collaborative docs with a RAG assistant",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @collab-docs/server",
+    "db:migrate": "npm run migrate -w @collab-docs/db",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run db:migrate && npm run test -w @collab-docs/server"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
