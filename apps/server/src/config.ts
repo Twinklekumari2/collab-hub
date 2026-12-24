@@ -16,6 +16,8 @@ const envSchema = z.object({
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   INVITATION_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  COLLAB_DEBOUNCE_MS: z.coerce.number().int().positive().default(1000),
+  COLLAB_MAX_DEBOUNCE_MS: z.coerce.number().int().positive().default(5000),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
 });
 

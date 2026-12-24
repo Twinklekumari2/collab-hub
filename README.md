@@ -2,24 +2,25 @@
 
 Real-time collaborative documentation with a RAG-powered AI assistant.
 
-> Status: Sprint 1 in progress — monorepo, database schema, auth, workspaces, RBAC and invitations API.
+> Status: Sprint 2 complete — monorepo, database schema, auth, workspaces, RBAC, invitations, documents CRUD API, Hocuspocus + Yjs WebSocket collaboration server, and Next.js + Tiptap collaborative editor.
 
 ## Stack
 
-- **Backend:** Node.js + Express + TypeScript
+- **Backend:** Node.js + Express + TypeScript + Hocuspocus v4 (`ws`)
 - **Database:** PostgreSQL + `pgvector` (Drizzle ORM)
 - **Cache/Queue:** Redis (BullMQ in a later sprint)
-- **Frontend:** Next.js + Tiptap + Yjs (coming in next sprint)
+- **Frontend:** Next.js (App Router) + Tiptap v3 + Yjs + `y-indexeddb`
 - **AI:** Gemini embeddings + LLM (later sprint)
 
 ## Repo layout
 
 ```
 apps/
-  server/          Express REST + SSE + WebSocket server (WS added in Sprint 2)
+  server/          Express REST + Hocuspocus WebSocket server (/collab)
+  web/             Next.js App Router collaborative editor (port 3000)
 packages/
   db/              Drizzle schema, SQL migrations, migration runner
-  shared/          Zod schemas and shared constants
+  shared/          Zod schemas, roles, document schemas, collaborator colors
 docker-compose.yml Postgres (pgvector) + Redis for local development
 ```
 
@@ -34,6 +35,7 @@ docker-compose.yml Postgres (pgvector) + Redis for local development
 
 ```bash
 cp .env.example .env
+cp apps/web/.env.example apps/web/.env.local
 ```
 
 The default `.env` works with `docker-compose.yml` for local development. For production, replace `JWT_ACCESS_SECRET` with a long random value.
@@ -62,23 +64,35 @@ npm install
 npm run db:migrate
 ```
 
-### 6. Run the API
+### 6. Run the API + collaboration server
 
 ```bash
 npm run dev
 ```
 
-API: `http://localhost:4000` — health check: `GET /health`.
+API: `http://localhost:4000` — health check: `GET /health` — WebSocket collab: `ws://localhost:4000/collab`.
 
-### 7. Tests
+### 7. Run the Next.js frontend
+
+In a second terminal:
 
 ```bash
+npm run dev:web
+```
+
+Web app: `http://localhost:3000`.
+
+### 8. Tests & checks
+
+```bash
+npm run typecheck
 npm test
+npm run build:web
 ```
 
 > Tests run against the local Postgres from `docker-compose.yml` and truncate its tables.
 
-## API (Sprint 1)
+## API (Sprints 1–2)
 
 | Method | Endpoint | Access |
 |---|---|---|
@@ -94,8 +108,14 @@ npm test
 | DELETE | `/api/workspaces/:workspaceId` | OWNER |
 | GET | `/api/workspaces/:workspaceId/members` | Any member |
 | POST | `/api/workspaces/:workspaceId/members` | OWNER — adds existing user or creates invitation |
-| PATCH | `/api/workspaces/:workspaceId/members/:userId` | OWNER — change role |
-| DELETE | `/api/workspaces/:workspaceId/members/:userId` | OWNER — remove member |
+| PATCH | `/api/workspaces/:workspaceId/members/:userId` | OWNER — change role (updates live WS connections) |
+| DELETE | `/api/workspaces/:workspaceId/members/:userId` | OWNER — remove member (closes live WS connections) |
 | POST | `/api/invitations/:token/accept` | Authenticated |
+| GET | `/api/workspaces/:workspaceId/documents` | Any member (`?includeArchived=true`) |
+| POST | `/api/workspaces/:workspaceId/documents` | OWNER, EDITOR |
+| GET | `/api/workspaces/:workspaceId/documents/:documentId` | Any member |
+| PATCH | `/api/workspaces/:workspaceId/documents/:documentId` | OWNER, EDITOR (rename / archive / unarchive) |
+| DELETE | `/api/workspaces/:workspaceId/documents/:documentId` | OWNER, EDITOR |
+| WS | `/collab` | Authenticated workspace member (`VIEWER` enforced read-only server-side) |
 
 Authentication uses a short-lived access JWT (`Authorization: Bearer <token>`) and a rotating, opaque refresh token stored hashed in Postgres.

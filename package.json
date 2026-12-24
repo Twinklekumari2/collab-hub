@@ -9,6 +9,8 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @collab-docs/server",
+    "dev:web": "npm run dev -w @collab-docs/web",
+    "build:web": "npm run build -w @collab-docs/web",
     "db:migrate": "npm run migrate -w @collab-docs/db",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",

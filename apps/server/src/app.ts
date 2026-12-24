@@ -7,10 +7,16 @@ import { AppError } from './errors';
 import { asyncHandler } from './lib/async-handler';
 import { errorHandler, notFoundHandler } from './middleware/error';
 import { authRouter } from './routes/auth';
+import { createDocumentsRouter, type DocumentLifecycleListener } from './routes/documents';
 import { invitationsRouter } from './routes/invitations';
-import { workspacesRouter } from './routes/workspaces';
+import { createWorkspacesRouter, type WorkspaceLifecycleListener } from './routes/workspaces';
 
-export function createApp() {
+export interface CreateAppOptions {
+  workspaceListener?: WorkspaceLifecycleListener;
+  documentListener?: DocumentLifecycleListener;
+}
+
+export function createApp(options: CreateAppOptions = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -39,7 +45,11 @@ export function createApp() {
   );
 
   app.use('/api/auth', authRouter);
-  app.use('/api/workspaces', workspacesRouter);
+  app.use('/api/workspaces', createWorkspacesRouter(options.workspaceListener));
+  app.use(
+    '/api/workspaces/:workspaceId/documents',
+    createDocumentsRouter(options.documentListener),
+  );
   app.use('/api/invitations', invitationsRouter);
 
   app.use(notFoundHandler);

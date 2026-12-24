@@ -16,6 +16,12 @@ import { hashToken } from '../lib/tokens';
 import { isUuid } from '../lib/uuid';
 import { requireAuth } from '../middleware/auth';
 import { requireWorkspaceRole } from '../middleware/workspace';
+import { type WorkspaceRole } from '@collab-docs/shared';
+
+export type WorkspaceLifecycleListener = {
+  onMemberRoleChanged?: (workspaceId: string, userId: string, role: WorkspaceRole) => void;
+  onMemberRemoved?: (workspaceId: string, userId: string) => void;
+};
 
 type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
 
@@ -34,9 +40,10 @@ function createInviteToken(): { token: string; tokenHash: string } {
   return { token, tokenHash: hashToken(token) };
 }
 
-export const workspacesRouter = Router();
+export function createWorkspacesRouter(listener: WorkspaceLifecycleListener = {}) {
+  const workspacesRouter = Router();
 
-workspacesRouter.use(requireAuth);
+  workspacesRouter.use(requireAuth);
 
 workspacesRouter.post(
   '/',
@@ -211,6 +218,10 @@ workspacesRouter.post(
         return { status: 201 as const, role: input.role };
       });
 
+      if (result.status === 200) {
+        listener.onMemberRoleChanged?.(workspaceId, target.id, result.role);
+      }
+
       res.status(result.status).json({
         type: 'member',
         member: { userId: target.id, email: target.email, name: target.name, role: result.role },
@@ -304,6 +315,7 @@ workspacesRouter.patch(
       };
     });
 
+    listener.onMemberRoleChanged?.(workspaceId, userId, member.role);
     res.json({ member });
   }),
 );
@@ -343,6 +355,12 @@ workspacesRouter.delete(
         );
     });
 
+    listener.onMemberRemoved?.(workspaceId, userId);
     res.status(204).send();
   }),
 );
+
+  return workspacesRouter;
+}
+
+export const workspacesRouter = createWorkspacesRouter();

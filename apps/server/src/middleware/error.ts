@@ -46,6 +46,20 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     return;
   }
 
+  // Oversized request body
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'type' in error &&
+    (error as { type?: unknown }).type === 'entity.too.large'
+  ) {
+    res.status(413).json({
+      error: 'payload_too_large',
+      message: 'Request body exceeds the maximum allowed size',
+    });
+    return;
+  }
+
   // Postgres unique_violation (race-condition safety net)
   if (
     typeof error === 'object' &&
